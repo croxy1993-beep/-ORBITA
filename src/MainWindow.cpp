@@ -10,12 +10,18 @@
 #include <QSettings>
 #include <QFileInfo>
 #include <QDateTime>
-#include <QPair>
+#include <QProcess>
+#include <QStandardPaths>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle("ORBITA - Senin Oyun Dünyan");
     resize(1400, 820);
     setMinimumSize(1200, 700);
+
+    QSettings settings("HKEY_CURRENT_USER\\Software\\Valve\\Steam", QSettings::NativeFormat);
+    steamPath = settings.value("SteamPath").toString().replace("/", "\\");
+    if (steamPath.isEmpty()) steamPath = "C:\\Program Files (x86)\\Steam";
+    luaDir = steamPath + "\\config\\lua";
 
     auto *central = new QWidget(this);
     setCentralWidget(central);
@@ -25,23 +31,21 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     root->setSpacing(0);
 
     root->addWidget(buildSidebar());
-
     auto *content = new QWidget();
     auto *contentLayout = new QHBoxLayout(content);
     contentLayout->setContentsMargins(20, 20, 20, 20);
     contentLayout->setSpacing(20);
-
     contentLayout->addWidget(buildCenter(), 1);
     contentLayout->addWidget(buildRightPanel());
-
     root->addWidget(content, 1);
+
+    loadExistingLua();
 }
 
 QWidget* MainWindow::buildSidebar() {
     auto *sidebar = new QFrame();
     sidebar->setFixedWidth(220);
     sidebar->setObjectName("sidebar");
-
     auto *layout = new QVBoxLayout(sidebar);
     layout->setContentsMargins(16, 24, 16, 24);
     layout->setSpacing(8);
@@ -55,14 +59,12 @@ QWidget* MainWindow::buildSidebar() {
     sub->setObjectName("logoSub");
     sub->setAlignment(Qt::AlignCenter);
     layout->addWidget(sub);
-
     layout->addSpacing(24);
 
     const QStringList items = {
         "Ana Sayfa", "Ücretsiz Oyunlar", "Otomatik Ekleme",
         "Oyun Kütüphanem", "Favoriler", "Bildirimler", "Ayarlar", "Hakkında"
     };
-
     for (int i = 0; i < items.size(); ++i) {
         auto *btn = new QPushButton(items[i]);
         btn->setObjectName(i == 0 ? "menuSelected" : "menuItem");
@@ -70,7 +72,6 @@ QWidget* MainWindow::buildSidebar() {
         connect(btn, &QPushButton::clicked, this, [this, i]() { onNavigate(i); });
         layout->addWidget(btn);
     }
-
     layout->addStretch();
 
     auto *premium = new QFrame();
@@ -92,75 +93,63 @@ QWidget* MainWindow::buildCenter() {
     layout->setSpacing(16);
 
     searchEdit = new QLineEdit();
-    searchEdit->setPlaceholderText("Oyun, kategori veya etiket ara...");
+    searchEdit->setPlaceholderText("Oyun adı veya AppID ara...");
     searchEdit->setObjectName("searchEdit");
-    connect(searchEdit, &QLineEdit::textChanged, this, &MainWindow::onSearchTextChanged);
     layout->addWidget(searchEdit);
+
+    auto *addBox = new QFrame();
+    addBox->setObjectName("statusBox");
+    auto *addLayout = new QHBoxLayout(addBox);
+
+    appIdEdit = new QLineEdit();
+    appIdEdit->setPlaceholderText("AppID (örn: 1361510)");
+    depotEdit = new QLineEdit();
+    depotEdit->setPlaceholderText("Depot Key (opsiyonel)");
+    tokenEdit = new QLineEdit();
+    tokenEdit->setPlaceholderText("Token (opsiyonel)");
+
+    auto *addBtn = new QPushButton("Lua'ya Ekle");
+    connect(addBtn, &QPushButton::clicked, this, &MainWindow::onAddAppId);
+
+    auto *fetchBtn = new QPushButton("Online Fix İndir");
+    connect(fetchBtn, &QPushButton::clicked, this, &MainWindow::onFetchOnlineFix);
+
+    addLayout->addWidget(appIdEdit);
+    addLayout->addWidget(depotEdit);
+    addLayout->addWidget(tokenEdit);
+    addLayout->addWidget(addBtn);
+    addLayout->addWidget(fetchBtn);
+    layout->addWidget(addBox);
 
     auto *hero = new QFrame();
     hero->setObjectName("heroBanner");
-    hero->setMinimumHeight(200);
+    hero->setMinimumHeight(180);
     auto *heroLayout = new QVBoxLayout(hero);
     auto *heroTitle = new QLabel("ORBITA");
     heroTitle->setObjectName("heroTitle");
     auto *heroSub = new QLabel("SENİN OYUN DÜNYAN");
     heroSub->setObjectName("heroSub");
-    auto *heroDesc = new QLabel("Steam'deki ücretsiz oyunları keşfet,\notomatik olarak kütüphanene ekle!");
+    auto *heroDesc = new QLabel("Steam'deki oyunları yönet, online fix indir ve kütüphanene ekle!");
     heroDesc->setWordWrap(true);
-    auto *heroBtn = new QPushButton("Keşfetmeye Başla");
-    heroBtn->setObjectName("heroButton");
     heroLayout->addWidget(heroTitle);
     heroLayout->addWidget(heroSub);
     heroLayout->addWidget(heroDesc);
-    heroLayout->addWidget(heroBtn);
     heroLayout->addStretch();
     layout->addWidget(hero);
 
-    auto *sectionTitle = new QLabel("Bu Hafta Ücretsiz Oyunlar");
+    progressBar = new QProgressBar();
+    progressBar->setVisible(false);
+    layout->addWidget(progressBar);
+
+    auto *sectionTitle = new QLabel("Mevcut Lua Yapılandırması");
     sectionTitle->setObjectName("sectionTitle");
     layout->addWidget(sectionTitle);
 
     auto *scroll = new QScrollArea();
     scroll->setWidgetResizable(true);
-    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scroll->setObjectName("cardScroll");
-
-    auto *cardContainer = new QWidget();
-    auto *cardLayout = new QHBoxLayout(cardContainer);
-    cardLayout->setSpacing(16);
-
-    const QList<QPair<QString, QString>> games = {
-        {"Hogwarts Legacy", "$59.99"},
-        {"The Finals", "$39.99"},
-        {"Dead Island 2", "$69.99"},
-        {"Fallout 76", "$29.99"},
-        {"Dying Light", "$29.99"}
-    };
-
-    for (const auto &g : games) {
-        auto *card = new QFrame();
-        card->setObjectName("gameCard");
-        card->setFixedSize(200, 260);
-        auto *cl = new QVBoxLayout(card);
-        auto *img = new QLabel();
-        img->setFixedHeight(120);
-        img->setStyleSheet("background:#2a1a4a; border-radius:8px;");
-        auto *name = new QLabel(g.first);
-        name->setObjectName("gameName");
-        auto *price = new QLabel(g.second);
-        price->setObjectName("gamePrice");
-        auto *badge = new QLabel("Ücretsiz");
-        badge->setObjectName("freeBadge");
-        cl->addWidget(img);
-        cl->addWidget(name);
-        cl->addWidget(badge);
-        cl->addWidget(price);
-        cl->addStretch();
-        cardLayout->addWidget(card);
-    }
-    cardLayout->addStretch();
-
-    scroll->setWidget(cardContainer);
+    activityList = new QListWidget();
+    scroll->setWidget(activityList);
     layout->addWidget(scroll, 1);
 
     return center;
@@ -170,7 +159,6 @@ QWidget* MainWindow::buildRightPanel() {
     auto *panel = new QFrame();
     panel->setFixedWidth(280);
     panel->setObjectName("rightPanel");
-
     auto *layout = new QVBoxLayout(panel);
     layout->setContentsMargins(16, 16, 16, 16);
     layout->setSpacing(16);
@@ -200,32 +188,81 @@ QWidget* MainWindow::buildRightPanel() {
     actTitle->setObjectName("sectionTitleSmall");
     layout->addWidget(actTitle);
 
-    activityList = new QListWidget();
-    activityList->setObjectName("activityList");
-    activityList->addItem("The Finals  —  Ücretsiz eklendi!  2 dk önce");
-    activityList->addItem("Dead Island 2  —  Ücretsiz eklendi!  5 dk önce");
-    activityList->addItem("Fallout 76  —  Ücretsiz eklendi!  12 dk önce");
-    layout->addWidget(activityList, 1);
-
-    auto *statBox = new QFrame();
-    statBox->setObjectName("statBox");
-    auto *stl = new QVBoxLayout(statBox);
-    stl->addWidget(new QLabel("Oyun İstatistiklerin"));
-    auto *stats = new QLabel("247 Toplam Eklenti\n23 Bu Hafta\n%98 Başarı Oranı");
-    stl->addWidget(stats);
-    layout->addWidget(statBox);
+    auto *logList = new QListWidget();
+    logList->setObjectName("activityList");
+    layout->addWidget(logList, 1);
 
     return panel;
 }
 
-void MainWindow::onNavigate(int index) {
-    Q_UNUSED(index);
+void MainWindow::loadExistingLua() {
+    activityList->clear();
+    QDir dir(luaDir);
+    if (!dir.exists()) {
+        activityList->addItem("# Lua dizini yok: " + luaDir);
+        return;
+    }
+    for (const auto &info : dir.entryInfoList({"*.lua"}, QDir::Files)) {
+        QFile f(info.absoluteFilePath());
+        if (f.open(QFile::ReadOnly)) {
+            activityList->addItem("── " + info.fileName() + " ──");
+            for (const QString &line : QString::fromUtf8(f.readAll()).split('\n')) {
+                if (!line.trimmed().isEmpty())
+                    activityList->addItem(line);
+            }
+        }
+    }
 }
 
-void MainWindow::onSearchTextChanged(const QString &text) {
-    Q_UNUSED(text);
+void MainWindow::onAddAppId() {
+    QString appid = appIdEdit->text().trimmed();
+    if (appid.isEmpty() || !appid.toLongLong()) {
+        QMessageBox::warning(this, "Uyarı", "Geçerli bir AppID girin");
+        return;
+    }
+    QDir().mkpath(luaDir);
+    QFile f(luaDir + "/custom.lua");
+    if (f.open(QFile::Append | QFile::Text)) {
+        QTextStream out(&f);
+        if (!depotEdit->text().isEmpty())
+            out << "addappid(" << appid << ", 0, \"" << depotEdit->text() << "\")\n";
+        else
+            out << "addappid(" << appid << ")\n";
+        if (!tokenEdit->text().isEmpty())
+            out << "addtoken(" << appid << ", \"" << tokenEdit->text() << "\")\n";
+        f.close();
+    }
+    appIdEdit->clear();
+    depotEdit->clear();
+    tokenEdit->clear();
+    loadExistingLua();
+}
+
+void MainWindow::onFetchOnlineFix() {
+    QString gameName = appIdEdit->text().trimmed();
+    if (gameName.isEmpty()) {
+        QMessageBox::warning(this, "Uyarı", "Oyun adı veya AppID girin");
+        return;
+    }
+    progressBar->setVisible(true);
+    progressBar->setRange(0, 0);
+    OnlineFixFetcher fetcher;
+    QString url = fetcher.searchGame(gameName);
+    if (url.isEmpty()) {
+        progressBar->setVisible(false);
+        QMessageBox::warning(this, "Bulunamadı", "online-fix.me'de oyun bulunamadı");
+        return;
+    }
+    QString archive = fetcher.downloadAndExtract(url, "online-fix.me", luaDir);
+    progressBar->setVisible(false);
+    QMessageBox::information(this, "Tamamlandı", "İndirilen dosya: " + archive);
+    loadExistingLua();
 }
 
 void MainWindow::onToggleActive(bool checked) {
     activeToggle->setText(checked ? "Açık" : "Kapalı");
+}
+
+void MainWindow::onNavigate(int index) {
+    Q_UNUSED(index);
 }

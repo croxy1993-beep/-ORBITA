@@ -12,15 +12,14 @@ int main(int argc, char *argv[]) {
     if (styleFile.open(QFile::ReadOnly))
         app.setStyleSheet(styleFile.readAll());
 
-    // Açılış ekranı
     SplashScreen splash;
     splash.show();
 
-    // 2 saniye sonra ana pencereyi aç
-    QTimer::singleShot(2000, [&]() {
-        MainWindow w;
-        w.show();
-        splash.finish(&w);
+    MainWindow *w = new MainWindow();
+
+    QTimer::singleShot(1500, [&]() {
+        w->show();
+        splash.finish(w);
     });
 
     return app.exec();

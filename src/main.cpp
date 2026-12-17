@@ -16,20 +16,6 @@
 #include <QTimer>
 #include <QProgressBar>
 
-class Splash : public QWidget {
-public:
-    Splash() {
-        setWindowFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
-        setAttribute(Qt::WA_TranslucentBackground);
-        setFixedSize(600, 340);
-        QVBoxLayout *l = new QVBoxLayout(this);
-        QLabel *img = new QLabel;
-        img->setPixmap(QPixmap(":/images/orbita_logo.png").scaled(560, 300, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-        img->setAlignment(Qt::AlignCenter);
-        l->addWidget(img);
-    }
-};
-
 class Orbita : public QMainWindow {
 public:
     Orbita() {
@@ -37,7 +23,6 @@ public:
         resize(1450, 850);
         setMinimumSize(1100, 700);
 
-        // Steam yolunu bul
         QSettings settings("HKEY_CURRENT_USER\\Software\\Valve\\Steam", QSettings::NativeFormat);
         steamPath = settings.value("SteamPath").toString().replace("/", "\\");
         if (steamPath.isEmpty()) steamPath = "C:\\Program Files (x86)\\Steam";
@@ -218,7 +203,6 @@ public:
             "QListWidget{background:#0d0920;color:#ded1ff;border:1px solid #6131a7;border-radius:14px;padding:10px;}"
         );
 
-        // ALT BİLGİ
         QLabel *footer = new QLabel("ORBITA  |  BEYOND THE ORDINARY");
         footer->setAlignment(Qt::AlignCenter);
         footer->setStyleSheet("color:#705b91;padding:10px;border:none;");
@@ -232,7 +216,6 @@ public:
         mainLayout->addWidget(sidebar);
         mainLayout->addLayout(content);
 
-        // BUTON BAĞLANTILARI
         connect(fixButton, &QPushButton::clicked, this, [this]() {
             QMessageBox::information(this, "ORBITA FIX", "Sistem kontrol edildi.\nLua dizini: " + luaDir);
         });
@@ -246,7 +229,6 @@ public:
         });
 
         setStyleSheet("QMainWindow {background:#05030d;}");
-
         loadLua();
     }
 
@@ -290,7 +272,6 @@ private:
         if (f.open(QFile::WriteOnly | QFile::Text)) {
             QTextStream out(&f);
             out << "-- ORBITA bypass yapılandırması\n";
-            out << "-- Örnek: Hogwarts Legacy\n";
             out << "addappid(990080)\n";
             f.close();
             loadLua();
@@ -322,15 +303,8 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("ORBITA");
 
-    Splash splash;
-    splash.show();
-
-    Orbita *window = new Orbita();
-
-    QTimer::singleShot(1800, [&]() {
-        window->show();
-        splash.finish(window);
-    });
+    Orbita window;
+    window.show();
 
     return app.exec();
 }

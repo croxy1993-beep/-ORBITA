@@ -1,6 +1,6 @@
 <RCC>
     <qresource prefix="/">
         <file alias="style.qss">resources/style.qss</file>
-        <file alias="images/orbita_logo.png">resources/orbita_logo.png</file>
+        <file alias="images/orbita_logo.png">resources/Mor Işıklı Orbita Uzay Logosu.png</file>
     </qresource>
 </RCC>

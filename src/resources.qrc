@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
         <file alias="style.qss">resources/style.qss</file>
+        <file alias="images/orbita_logo.png">resources/orbita_logo.png</file>
     </qresource>
 </RCC>

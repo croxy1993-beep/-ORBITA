@@ -1,5 +1,5 @@
 <RCC>
     <qresource prefix="/">
-        <file>resources/style.qss</file>
+        <file alias="orbita.html">resources/orbita.html</file>
     </qresource>
 </RCC>

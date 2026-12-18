@@ -10,7 +10,11 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(Qt6 REQUIRED COMPONENTS
+    Widgets
+    Network
+    Sql
+)
 
 add_executable(ORBITA
     src/main.cpp
@@ -18,6 +22,8 @@ add_executable(ORBITA
 
 target_link_libraries(ORBITA PRIVATE
     Qt6::Widgets
+    Qt6::Network
+    Qt6::Sql
 )
 
 if(WIN32)

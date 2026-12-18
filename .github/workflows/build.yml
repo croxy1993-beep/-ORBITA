@@ -21,7 +21,7 @@ jobs:
         with:
           version: '6.7.0'
           arch: 'win64_msvc2019_64'
-          modules: 'qtwebengine qtwebchannel'
+          modules: 'qtwebengine qtwebchannel qtpositioning'
 
       - name: Setup vcpkg
         run: |

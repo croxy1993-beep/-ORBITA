@@ -46,12 +46,35 @@ jobs:
         run: |
           $dist = "dist/ORBITA"
           New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          
+          # Ana exe'yi kopyala
           Copy-Item "build/Release/ORBITA.exe" $dist
+          
+          # Qt DLL'lerini ve eklentilerini kopyala
           windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw "$dist/ORBITA.exe"
-          Copy-Item "C:\vcpkg\installed\x64-windows\bin\*.dll" $dist -Force -ErrorAction SilentlyContinue
+          
+          # MSVC runtime DLL'lerini kopyala (0xc000007b hatasını önler)
+          $msvcRedist = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Redist\MSVC"
+          if (Test-Path $msvcRedist) {
+            $latest = Get-ChildItem $msvcRedist -Directory | Sort-Object Name -Descending | Select-Object -First 1
+            $dllPath = Join-Path $latest.FullName "x64\Microsoft.VC143.CRT"
+            if (Test-Path $dllPath) {
+              Copy-Item "$dllPath\*.dll" $dist -Force
+            }
+          }
+          
+          # vcpkg DLL'lerini kopyala
+          $vcpkgBin = "C:\vcpkg\installed\x64-windows\bin"
+          if (Test-Path $vcpkgBin) {
+            Copy-Item "$vcpkgBin\*.dll" $dist -Force -ErrorAction SilentlyContinue
+          }
+          
+          # OpenSteamTool DLL'lerini kopyala
           Copy-Item "src/dwmapi.dll" $dist -Force -ErrorAction SilentlyContinue
           Copy-Item "src/xinput1_4.dll" $dist -Force -ErrorAction SilentlyContinue
           Copy-Item "src/OpenSteamTool.dll" $dist -Force -ErrorAction SilentlyContinue
+          
+          # Zip oluştur
           Compress-Archive -Path "$dist\*" -DestinationPath "ORBITA-Windows.zip" -Force
 
       - name: Install Inno Setup

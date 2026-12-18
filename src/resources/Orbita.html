@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orbita</title>
-<meta name="claude:search" content="Orbita, mor neon temalı uzay görünümlü bir ücretsiz oyun başlatıcısı arayüzü. Ana sayfa, ücretsiz oyunlar, otomatik eşleme, kütüphane, favoriler, bildirimler ve ayarlar bölümleri vardır. Oyunlar kategoriye göre filtrelenir. Fix ve Bypass butonları içerir.">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#05030b;--p1:#0e0720;--p2:#170b34;--ln:#43258c;--g:#8b3dff;--g2:#c9a6ff;--tx:#f1eaff;--mu:#9d8fc8;--ok:#2be28a}
@@ -166,7 +165,6 @@ const $=s=>document.querySelector(s);
 const IC={home:'M3 10.5 12 3l9 7.5V21H3zM9 21v-7h6v7',gift:'M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C10 4 6 4 6 7s4 1 6 1zm0 0c2-4 6-4 6-1s-4 1-6 1z',bolt:'M13 2 4 14h7l-1 8 9-12h-7z',pad:'M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-4 4.2l-.6 6A2.5 2.5 0 0 0 6.7 17l1.4-1.6h7.8l1.4 1.6a2.5 2.5 0 0 0 4.6-1.8l-.6-6A4 4 0 0 0 17.3 5z',heart:'M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z',bell:'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',gear:'M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1',info:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01',search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',wrench:'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z',shield:'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',dl:'M12 3v12M7 10l5 5 5-5M4 21h16',arrow:'M5 12h14M13 6l6 6-6 6',crown:'M3 18h18l-1.5-10-5 4L12 5 9.5 12l-5-4z'};
 const ic=(n,s=20)=>`<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 
-/* Veri: her oyunun kategorisi (k) ve platformu (p) var. Kendi kaynağına bağlayana kadar örnek içerik. */
 const GAMES=[
  {n:'The Finals',k:'FPS',p:'Steam',c:['#e0305a','#8a1238','#16040b']},
  {n:'Warframe',k:'Aksiyon',p:'Steam',c:['#3a7bd5','#1b3a6b','#070d1c']},
@@ -190,7 +188,6 @@ const N=[{i:'gift',t:'Yeni Ücretsiz Oyun!',s:'Bu hafta 3 yeni oyun ücretsiz!',
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2400)};
 let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 
-/* ortak parçalar */
 const flt=l=>l.filter(g=>(kat=='Hepsi'||g.k==kat)&&(g.n+' '+g.k).toLowerCase().includes(qs));
 const card=(g,m)=>{const f=favs.has(g.n),i=lib.has(g.n);return`<article class="gc" style="--a:${g.c[0]}66;--b:${g.c[1]};--c:${g.c[2]}"><span class="plat">${g.p}</span><button class="hb" data-fav="${g.n}" aria-pressed="${f}" aria-label="Favori">${ic('heart',16)}</button><div class="art"><b>${g.n}</b><small>${g.k}</small></div>${m=='lib'?`<button class="get rm" data-rm="${g.n}">Kütüphaneden kaldır</button>`:i?`<button class="get" disabled>✓ Kütüphanede</button>`:`<button class="get" data-add="${g.n}">${ic('dl',16)} Ücretsiz Al ${ic('dl',16)}</button>`}</article>`};
 const grid=(l,m,e)=>l.length?`<div class="games">${l.map(g=>card(g,m)).join('')}</div>`:`<div class="empty">${e}</div>`;
@@ -200,87 +197,4 @@ const ln=(t,s,c)=>`<div class="ln"><div><b>${t}</b><small>${s}</small></div>${c}
 const head=(i,t,x='')=>`<div class="sec"><span>${ic(i,28)}${t}</span>${x}</div>`;
 const thumb=(g,h)=>`<div class="tm"><div class="th" style="--a:${g.c[0]}66;--b:${g.c[1]};--c:${g.c[2]}">${g.n[0]}${h?`<em>${ic('heart',14).replace('fill="none"','fill="#ff4d8d"')}</em>`:''}</div><span>${g.n}</span></div>`;
 const ntItems=l=>l.map((n,i)=>`<button class="nt ${n.u?'u':''}" data-n="${N.indexOf(n)}"><i style="background:${NCOL[n.i]}22;color:${NCOL[n.i]}">${ic(n.i,22)}</i><div style="flex:1"><b>${n.t}<time>${n.d}</time></b><small>${n.s}</small></div></button>`).join('');
-const wave=()=>`<div class="wave" aria-hidden="true">${Array.from({length:60},()=>`<i style="--h:${25+rnd()*75|0}%;--d:${(rnd()*1.4).toFixed(2)}s"></i>`).join('')}</div>`;
-const autoCard=()=>`<div class="${auto?'':'off'}"><div class="card-h"><h3>${ic('bolt',24)}Otomatik Eşleme</h3><span style="margin-left:auto">${tg('auto',auto,'Otomatik eşleme')}</span></div><div class="stt"><span class="led"></span>${auto?'Aktif - Yeni ücretsiz oyunlar aranıyor...':'Duraklatıldı'}</div>${wave()}<button class="stop" data-tg="auto"><i></i>${auto?'Eşlemeyi Durdur':'Eşlemeyi Başlat'}</button></div>`;
-
-/* sayfalar */
-const HOME=`<div class="home">
- <section class="box hero" aria-label="Orbita">
-  <svg viewBox="0 0 1000 360" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-   <defs><clipPath id="fr"><rect x="0" y="330" width="1600" height="300"/></clipPath></defs>
-   <rect width="1000" height="360" fill="#06030f"/>
-   <g filter="url(#neb)"><ellipse cx="250" cy="320" rx="260" ry="90" fill="#5b21d6" opacity=".5"/><ellipse cx="620" cy="50" rx="300" ry="70" fill="#7a2cff" opacity=".4"/><ellipse cx="930" cy="240" rx="200" ry="120" fill="#4c1dbb" opacity=".6"/></g>
-   <g id="stars"></g>
-   <g class="drift">
-    <g transform="rotate(-20 780 330)"><ellipse cx="780" cy="330" rx="520" ry="72" fill="none" stroke="url(#rg)" stroke-width="6" opacity=".5"/></g>
-    <circle cx="780" cy="330" r="240" fill="url(#pl)"/>
-    <circle class="pulse" cx="780" cy="330" r="240" fill="none" stroke="#c9a6ff" stroke-width="3" filter="url(#gl)"/>
-    <g transform="rotate(-20 780 330)" filter="url(#gl)"><ellipse cx="780" cy="330" rx="520" ry="72" fill="none" stroke="url(#rg)" stroke-width="6" clip-path="url(#fr)"/></g>
-   </g>
-  </svg>
-  <div class="ht"><h1>ORBİTA</h1><p id="sub">${SUBS[0]}</p><button class="btn" data-go="free">Keşfet ${ic('arrow',18)}</button></div>
-  <div class="dots" id="dots">${SUBS.map((_,i)=>`<button data-s="${i}" aria-label="Slayt ${i+1}" aria-current="${i==0}"></button>`).join('')}</div>
- </section>
- <section class="box card notifs"><div class="card-h"><h3>${ic('bell',24)}Bildirimler</h3><a class="link" data-go="notif">Tümünü Gör</a></div><div id="hn"></div></section>
- <section class="wide"><div class="sec"><span>${ic('gift',28)}Ücretsiz Oyunlar</span><a class="link" data-go="free">Tümünü Gör ${ic('arrow',16)}</a></div><div id="hf"></div></section>
- <div class="wide bot">
-  <section class="box card" id="ha"></section>
-  <section class="box card"><div class="card-h"><h3>${ic('pad',24)}Oyun Kütüphanem</h3><a class="link" data-go="lib">Tümünü Gör ${ic('arrow',16)}</a></div><div class="thumbs" id="hl"></div></section>
-  <section class="box card"><div class="card-h"><h3>${ic('heart',24)}Favoriler</h3><a class="link" data-go="fav">Tümünü Gör ${ic('arrow',16)}</a></div><div class="thumbs" id="hv"></div></section>
- </div></div>`;
-function fillHome(){
-  $('#hn').innerHTML=ntItems(N);
-  $('#hf').innerHTML=grid(flt(GAMES).slice(0,5),'','Sonuç yok. Başka bir arama dene.');
-  const L=GAMES.filter(g=>lib.has(g.n)),V=GAMES.filter(g=>favs.has(g.n));
-  $('#hl').innerHTML=L.length?L.slice(0,4).map(g=>thumb(g)).join('')+(L.length>4?`<div class="more"><div><b>+${L.length-4}</b>Daha Fazla</div></div>`:''):'<div class="empty" style="width:100%;padding:20px">Kütüphanen boş.</div>';
-  $('#hv').innerHTML=V.length?V.slice(0,3).map(g=>thumb(g,1)).join(''):'<div class="empty" style="width:100%;padding:20px">Henüz favorin yok.</div>';
-}
-const drawAuto=()=>{const e=$('#ha');if(e)e.innerHTML=autoCard()};
-const pages={
- free:()=>head('gift','Ücretsiz Oyunlar')+chips()+grid(flt(GAMES),'','Bu kategoride sonuç yok. Başka bir kategori veya arama dene.'),
- lib:()=>head('pad',`Oyun Kütüphanem (${lib.size})`)+chips()+grid(flt(GAMES.filter(g=>lib.has(g.n))),'lib','Kütüphanen boş. Ücretsiz Oyunlar sayfasından bir oyun ekle.'),
- fav:()=>head('heart',`Favoriler (${favs.size})`)+grid(GAMES.filter(g=>favs.has(g.n)&&(g.n+' '+g.k).toLowerCase().includes(qs)),'','Henüz favorin yok. Bir oyunun kalp simgesine dokun.'),
- auto:()=>head('bolt','Otomatik Eşleme')+`<div class="stack"><section class="box card" id="ha">${autoCard()}</section><section class="box card">${ln('Kontrol aralığı','Yeni oyunlar ne sıklıkla aranır',`<select data-gap aria-label="Kontrol aralığı">${['15','30','60'].map(x=>`<option value="${x}" ${S.gap==x?'selected':''}>${x} dakika</option>`).join('')}</select>`)}${ln('Sorun çıkarsa Fix öner','Eklenemeyen oyunlarda Fix aracını hatırlatır',tg('fixHint',S.fixHint,'Fix öner'))}</section><section class="box card"><h3 style="margin-bottom:12px">Otomatik eklenecek kategoriler</h3><div class="cats" style="margin:0">${KATS.slice(1).map(k=>`<button class="chip" aria-pressed="${AC.has(k)}" data-ac="${k}">${k}</button>`).join('')}</div></section></div>`,
- notif:()=>head('bell',`Bildirimler (${N.filter(n=>n.u).length} yeni)`,`<button class="btn" data-readall>Tümünü okundu say</button>`)+(N.length?ntItems(N):'<div class="empty">Bildirim yok.</div>'),
- set:()=>head('gear','Ayarlar')+`<div class="stack"><section class="box card"><h3>Genel</h3>${ln('Bilgisayarla birlikte başlat','Orbita oturum açınca çalışır',tg('boot',S.boot,'Başlangıçta çalıştır'))}${ln('Tepsiye küçült','Kapatınca arka planda çalışır',tg('tray',S.tray,'Tepsiye küçült'))}</section><section class="box card"><h3>Bildirimler</h3>${ln('Yeni ücretsiz oyun','Yeni bir oyun çıkınca haber ver',tg('nNew',S.nNew,'Yeni oyun bildirimi'))}${ln('Ekleme sonucu','Oyun eklenince veya hata olunca haber ver',tg('nAdd',S.nAdd,'Ekleme bildirimi'))}</section><section class="box card"><h3>Veri</h3>${ln('Önbellek','Oyun kapakları ve listeler','<button class="btn" data-clear>Önbelleği temizle</button>')}</section></div>`,
- about:()=>head('info','Hakkında')+`<section class="box card about"><svg viewBox="0 0 220 150" role="img" aria-label="Orbita"><use href="#mark"/></svg><p>Orbita, Steam ve Epic Games'teki ücretsiz oyunları keşfetmeni ve kütüphanene eklemeni kolaylaştırır.</p><p>Sürüm 1.0.0</p></section>`
-};
-
-/* yönlendirme */
-function drawNav(){const u=N.filter(n=>n.u).length;$('#nav').innerHTML=NAV.map(([r,t,i])=>`<button class="nav ${r==route?'on':''}" data-go="${r}">${ic(i,24)}<span>${t}</span>${r=='notif'&&u?`<b class="bd">${u}</b>`:''}</button>`).join('')}
-function draw(){
-  if(route=='home'){const m=$('#main');if(!m.querySelector('.home'))m.innerHTML=HOME,$('#stars').innerHTML=Array.from({length:70},()=>`<circle class="tw" cx="${rnd()*1000|0}" cy="${rnd()*360|0}" r="${(rnd()*1.3+.3).toFixed(1)}" fill="#fff" style="animation-delay:${(rnd()*3).toFixed(1)}s"/>`).join(''),drawAuto();fillHome()}
-  else $('#main').innerHTML=pages[route]();
-  drawNav();
-}
-function go(r){route=r;const m=$('#main');m.innerHTML='';m.classList.remove('enter');draw();void m.offsetWidth;m.classList.add('enter');m.scrollTop=0}
-function refresh(){draw()}
-
-/* olaylar (tek yerden) */
-document.body.addEventListener('click',e=>{
-  const b=e.target.closest('[data-go],[data-k],[data-fav],[data-add],[data-rm],[data-tg],[data-ac],[data-n],[data-readall],[data-clear],[data-tool],[data-s]');if(!b)return;const d=b.dataset;
-  if(d.go){go(d.go);return}
-  if(d.tool){toast(d.tool+(d.tool=='Premium'?' henüz hazır değil':' aracı henüz bağlı değil')+' (arayüz örneği)');return}
-  if(d.s!==undefined){$('#sub').textContent=SUBS[d.s];document.querySelectorAll('#dots button').forEach((x,i)=>x.setAttribute('aria-current',i==d.s));return}
-  if(d.k)kat=d.k;
-  else if(d.fav)favs.has(d.fav)?favs.delete(d.fav):favs.add(d.fav);
-  else if(d.add){lib.add(d.add);toast(d.add+' kütüphaneye eklendi (örnek)')}
-  else if(d.rm)lib.delete(d.rm);
-  else if(d.tg){if(d.tg=='auto'){auto=!auto;drawAuto();if(route=='auto'){refresh()}return}S[d.tg]=!S[d.tg]}
-  else if(d.ac)AC.has(d.ac)?AC.delete(d.ac):AC.add(d.ac);
-  else if(d.n!==undefined)N[d.n].u=0;
-  else if(d.readall!==undefined)N.forEach(n=>n.u=0);
-  else if(d.clear!==undefined)toast('Önbellek temizlendi (örnek)');
-  refresh();
-});
-document.body.addEventListener('change',e=>{if(e.target.dataset.gap!==undefined){S.gap=e.target.value;toast('Kontrol aralığı '+S.gap+' dakika')}});
-$('#q').addEventListener('input',e=>{qs=e.target.value.toLowerCase();if(!['home','free','lib','fav'].includes(route))go('free');else refresh()});
-
-/* başlangıç */
-$('#crown').innerHTML=ic('crown',22)+'Premium Üyelik';$('#sIc').innerHTML=ic('search',20);
-$('#bFix').innerHTML=ic('wrench',20)+'<span>Fix</span>';$('#bByp').innerHTML=ic('shield',20)+'<span>Bypass</span>';
-go('home');
-if(!matchMedia('(prefers-reduced-motion:reduce)').matches){let si=0;setInterval(()=>{const d=$('#dots');if(route=='home'&&d){si=(si+1)%SUBS.length;d.children[si].click()}},6000)}
-</script>
-</body>
-</html>
+const wave=()=>`<div class

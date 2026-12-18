@@ -4,8 +4,6 @@ name: ORBITA Windows Build
 on:
   push:
     branches: [ main ]
-  pull_request:
-    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -37,8 +35,15 @@ jobs:
       - name: Build ORBITA
         run: cmake --build build --config Release
 
-      - name: Upload EXE
+      - name: Prepare Windows Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package
+          Copy-Item build/Release/ORBITA.exe package/
+          & "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release --compiler-runtime --dir package package/ORBITA.exe
+
+      - name: Upload ORBITA Package
         uses: actions/upload-artifact@v4
         with:
           name: ORBITA-Windows
-          path: build/Release/ORBITA.exe
+          path: package/

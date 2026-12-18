@@ -34,7 +34,6 @@ public:
         resize(1450, 850);
         setMinimumSize(1100, 700);
 
-        // Steam yolunu bul
         QSettings settings("HKEY_CURRENT_USER\\Software\\Valve\\Steam", QSettings::NativeFormat);
         steamPath = settings.value("SteamPath").toString().replace("/", "\\");
         if (steamPath.isEmpty()) steamPath = "C:\\Program Files (x86)\\Steam";
@@ -47,7 +46,7 @@ public:
         mainLayout->setContentsMargins(15, 15, 15, 15);
         mainLayout->setSpacing(15);
 
-        // ================= SOL MENÜ =================
+        // SOL MENÜ
         QFrame *sidebar = new QFrame;
         sidebar->setFixedWidth(230);
         sidebar->setStyleSheet("background:#080713;border:1px solid #48218d;border-radius:15px;");
@@ -82,7 +81,7 @@ public:
         version->setStyleSheet("color:#8066aa;padding:15px;border:none;");
         sideLayout->addWidget(version);
 
-        // ================= ANA ALAN =================
+        // ANA ALAN
         QVBoxLayout *content = new QVBoxLayout;
         content->setSpacing(15);
 
@@ -194,7 +193,6 @@ public:
         mainLayout->addWidget(sidebar);
         mainLayout->addLayout(content);
 
-        // BUTON BAĞLANTILARI
         connect(fixButton, &QPushButton::clicked, this, [this]() { doFix(); });
         connect(bypassButton, &QPushButton::clicked, this, [this]() { installOpenSteamTool(); });
 
@@ -208,13 +206,13 @@ private:
     QListWidget *luaList;
     QNetworkAccessManager *manager = new QNetworkAccessManager(this);
 
-    // Oyunu kütüphaneye ekle
     void addGameToLibrary(const QString &appid, const QString &name) {
         QDir().mkpath(luaDir);
 
         QString apiUrl = QString("https://manifesthub.trionine.com/api/download/%1").arg(appid);
-        QNetworkRequest request(QUrl(apiUrl));
-        request.setHeader(QNetworkRequest::UserAgentHeader, "Mozilla/5.0");
+        QUrl qurl{apiUrl};
+        QNetworkRequest request{qurl};
+        request.setRawHeader("User-Agent", "Mozilla/5.0");
 
         QNetworkReply *reply = manager->get(request);
 
@@ -242,13 +240,11 @@ private:
         });
     }
 
-    // FIX butonu
     void doFix() {
         QProcess::execute("powershell", {"-Command", "New-NetFirewallRule -DisplayName 'ORBITA Game Allow' -Direction Inbound -Action Allow -ErrorAction SilentlyContinue"});
         QMessageBox::information(this, "FIX Tamamlandı", "Güvenlik duvarı izinleri eklendi.");
     }
 
-    // BYPASS butonu
     void installOpenSteamTool() {
         QString appDir = QCoreApplication::applicationDirPath();
         QStringList dlls = {"dwmapi.dll", "xinput1_4.dll", "OpenSteamTool.dll"};

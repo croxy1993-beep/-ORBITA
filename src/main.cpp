@@ -18,11 +18,8 @@
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QUrl>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QJsonArray>
-#include <QStandardPaths>
 #include <QProcess>
+#include <QCoreApplication>
 
 struct Game {
     QString name;
@@ -137,7 +134,7 @@ public:
         }
         catLayout->addStretch();
 
-        // OYUN VİTRİNİ (KARTLAR)
+        // OYUN VİTRİNİ
         QScrollArea *scroll = new QScrollArea;
         scroll->setWidgetResizable(true);
         scroll->setStyleSheet("QScrollArea {background:transparent;border:none;}");
@@ -159,22 +156,22 @@ public:
             card->setFixedSize(200, 260);
             card->setStyleSheet("QFrame {background:#150b26;border:1px solid #2d1b4e;border-radius:12px;}");
             QVBoxLayout *cl = new QVBoxLayout(card);
-            
+
             QLabel *img = new QLabel("🎮");
             img->setAlignment(Qt::AlignCenter);
             img->setStyleSheet("font-size:48px;background:#2a1a4a;border-radius:8px;padding:20px;");
-            
+
             QLabel *name = new QLabel(g.name);
             name->setStyleSheet("color:white;font-weight:bold;font-size:13px;");
             name->setWordWrap(true);
-            
+
             QLabel *cat = new QLabel(g.category);
             cat->setStyleSheet("color:#22c55e;font-size:11px;");
-            
+
             QPushButton *addBtn = new QPushButton("Kütüphaneme Ekle");
             addBtn->setStyleSheet("QPushButton {background:#7c3aed;color:white;border:none;border-radius:6px;padding:6px;font-size:11px;}");
             connect(addBtn, &QPushButton::clicked, this, [this, g]() { addGameToLibrary(g.appid, g.name); });
-            
+
             cl->addWidget(img);
             cl->addWidget(name);
             cl->addWidget(cat);
@@ -211,27 +208,27 @@ private:
     QListWidget *luaList;
     QNetworkAccessManager *manager = new QNetworkAccessManager(this);
 
-    // Oyunu kütüphaneye ekle (ManifestHub'dan Lua indir)
+    // Oyunu kütüphaneye ekle
     void addGameToLibrary(const QString &appid, const QString &name) {
         QDir().mkpath(luaDir);
-        
-        // ManifestHub'dan Lua dosyasını indir (basit örnek URL)
-        QString url = QString("https://raw.githubusercontent.com/bainhwg/ManifestHub/main/luas/.../%1.lua").arg(appid);
-        
-        QNetworkRequest request(QUrl(url));
+
+        QString apiUrl = QString("https://manifesthub.trionine.com/api/download/%1").arg(appid);
+        QNetworkRequest request(QUrl(apiUrl));
+        request.setHeader(QNetworkRequest::UserAgentHeader, "Mozilla/5.0");
+
         QNetworkReply *reply = manager->get(request);
-        
+
         connect(reply, &QNetworkReply::finished, this, [this, reply, appid, name]() {
             if (reply->error() == QNetworkReply::NoError) {
+                QByteArray data = reply->readAll();
                 QFile f(luaDir + "/" + appid + ".lua");
                 if (f.open(QFile::WriteOnly | QFile::Text)) {
-                    f.write(reply->readAll());
+                    f.write(data);
                     f.close();
                     loadLua();
                     QMessageBox::information(this, "Başarılı", name + " kütüphaneye eklendi!\nSteam'i yeniden başlatın.");
                 }
             } else {
-                // Hata durumunda basit addappid yaz
                 QFile f(luaDir + "/" + appid + ".lua");
                 if (f.open(QFile::WriteOnly | QFile::Text)) {
                     QTextStream out(&f);
@@ -245,19 +242,34 @@ private:
         });
     }
 
-    // FIX butonu: Güvenlik duvarı + Steam parametreleri
+    // FIX butonu
     void doFix() {
-        QMessageBox::information(this, "FIX", "Güvenlik duvarı ve Steam ayarları yapılandırılıyor...");
-        // PowerShell ile güvenlik duvarı kuralı ekleme örneği
-        QProcess::execute("powershell", {"-Command", "New-NetFirewallRule -DisplayName 'ORBITA Game Allow' -Direction Inbound -Action Allow"});
+        QProcess::execute("powershell", {"-Command", "New-NetFirewallRule -DisplayName 'ORBITA Game Allow' -Direction Inbound -Action Allow -ErrorAction SilentlyContinue"});
         QMessageBox::information(this, "FIX Tamamlandı", "Güvenlik duvarı izinleri eklendi.");
     }
 
-    // BYPASS butonu: OpenSteamTool DLL'lerini Steam'e kopyala
+    // BYPASS butonu
     void installOpenSteamTool() {
-        QMessageBox::information(this, "BYPASS", "OpenSteamTool DLL'leri Steam klasörüne kopyalanıyor...");
-        // Burada DLL kopyalama kodu olacak (uygulamanın yanındaki DLL'leri Steam'e kopyala)
-        QMessageBox::information(this, "BYPASS", "DLL'ler kopyalandı. Steam'i yeniden başlatın.");
+        QString appDir = QCoreApplication::applicationDirPath();
+        QStringList dlls = {"dwmapi.dll", "xinput1_4.dll", "OpenSteamTool.dll"};
+        bool allCopied = true;
+
+        for (const QString &dll : dlls) {
+            QString src = appDir + "/" + dll;
+            QString dest = steamPath + "/" + dll;
+            if (QFile::exists(src)) {
+                if (QFile::exists(dest)) QFile::remove(dest);
+                if (!QFile::copy(src, dest)) allCopied = false;
+            } else {
+                allCopied = false;
+            }
+        }
+
+        if (allCopied) {
+            QMessageBox::information(this, "BYPASS", "OpenSteamTool DLL'leri Steam klasörüne kopyalandı.\nSteam'i yeniden başlatın.");
+        } else {
+            QMessageBox::warning(this, "BYPASS", "Bazı DLL'ler uygulama yanında bulunamadı.\nLütfen dwmapi.dll, xinput1_4.dll ve OpenSteamTool.dll dosyalarını exe'nin yanına koyun.");
+        }
     }
 
     void loadLua() {

@@ -8,8 +8,6 @@ on:
 jobs:
   build-windows:
     runs-on: windows-latest
-    env:
-      VCPKG_ROOT: C:\vcpkg
     steps:
       - uses: actions/checkout@v4
 
@@ -21,22 +19,10 @@ jobs:
         with:
           version: '6.7.0'
           arch: 'win64_msvc2019_64'
-          modules: 'qtwebengine qtwebchannel qtpositioning'
-
-      - name: Setup vcpkg
-        run: |
-          git clone https://github.com/microsoft/vcpkg.git C:\vcpkg
-          C:\vcpkg\bootstrap-vcpkg.bat
-
-      - name: Install dependencies (vcpkg)
-        run: |
-          C:\vcpkg\vcpkg.exe install curl libarchive --triplet x64-windows
 
       - name: Configure CMake
         run: |
-          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release `
-            -DCMAKE_TOOLCHAIN_FILE="C:/vcpkg/scripts/buildsystems/vcpkg.cmake" `
-            -DVCPKG_TARGET_TRIPLET=x64-windows
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
         run: cmake --build build --config Release
@@ -48,17 +34,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $dist | Out-Null
           Copy-Item "build/Release/ORBITA.exe" $dist
           
-          # Qt DLL'leri, WebEngine ve QML bağımlılıkları
-          windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw --qmldir "src" "$dist/ORBITA.exe"
-          
-          # QtWebEngineProcess.exe (WebEngine için zorunlu)
-          $qtDir = "C:\Qt\6.7.0\msvc2019_64"
-          if (Test-Path "$qtDir\bin\QtWebEngineProcess.exe") {
-            Copy-Item "$qtDir\bin\QtWebEngineProcess.exe" $dist -Force
-          }
-          if (Test-Path "$qtDir\resources") {
-            Copy-Item "$qtDir\resources" "$dist\resources" -Recurse -Force
-          }
+          windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw "$dist/ORBITA.exe"
           
           # MSVC Runtime DLL'leri
           $vsRedist = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Redist\MSVC"
@@ -70,15 +46,11 @@ jobs:
             }
           }
           
-          # vcpkg DLL'leri
-          Copy-Item "C:\vcpkg\installed\x64-windows\bin\*.dll" $dist -Force -ErrorAction SilentlyContinue
-          
           # OpenSteamTool DLL'leri
           Copy-Item "src/dwmapi.dll" $dist -Force -ErrorAction SilentlyContinue
           Copy-Item "src/xinput1_4.dll" $dist -Force -ErrorAction SilentlyContinue
           Copy-Item "src/OpenSteamTool.dll" $dist -Force -ErrorAction SilentlyContinue
           
-          # Zip oluştur
           Compress-Archive -Path "$dist\*" -DestinationPath "ORBITA-Windows.zip" -Force
 
       - name: Install Inno Setup
@@ -108,4 +80,3 @@ jobs:
             dist/ORBITA-Setup.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          

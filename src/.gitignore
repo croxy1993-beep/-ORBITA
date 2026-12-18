@@ -1,0 +1,13 @@
+
+build/
+out/
+*.exe
+*.dll
+*.obj
+*.pdb
+*.ilk
+*.log
+CMakeCache.txt
+CMakeFiles/
+.vs/
+.idea/
